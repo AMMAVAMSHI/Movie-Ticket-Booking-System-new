@@ -1,0 +1,28 @@
+services:
+  mysql:
+    image: mysql:8
+    environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: cinebook }
+    ports: ["3306:3306"]
+    volumes: ["mysqldata:/var/lib/mysql"]
+    healthcheck: { test: ["CMD","mysqladmin","ping","-h","127.0.0.1","-proot"], interval: 5s, retries: 30 }
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/cinebook?allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: root
+      DB_PASSWORD: root
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      TZ: Asia/Kolkata
+    ports: ["8080:8080"]
+    volumes: ["uploads:/app/uploads"]
+    depends_on: { mysql: { condition: service_healthy } }
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [backend]
+  postgres:
+    profiles: [postgres]
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: root, POSTGRES_DB: cinebook }
+    ports: ["5432:5432"]
+volumes: { mysqldata: {}, uploads: {} }
